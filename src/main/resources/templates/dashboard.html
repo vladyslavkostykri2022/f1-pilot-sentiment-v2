@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 AI Race Analyst — Командний місток телеметрії</title>
+    <style>
+        :root {
+            --bg-main: #0b0f19;
+            --bg-card: #121826;
+            --bg-elevated: #192236;
+            --bg-input: #0e1422;
+            --border-subtle: #253047;
+            --border-glow: rgba(225, 6, 0, 0.45);
+            --f1-red: #e10600;
+            --f1-red-hover: #ff1e17;
+            --accent-cyan: #38bdf8;
+            --accent-amber: #f59e0b;
+            --accent-emerald: #10b981;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-main);
+            background-image:
+                radial-gradient(circle at 12% 0%, rgba(225, 6, 0, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 88% 10%, rgba(56, 189, 248, 0.09) 0%, transparent 38%),
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 28px 20px 48px;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        /* Верхня панель навігації */
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 26px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-subtle);
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .brand-block {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .f1-badge {
+            background: linear-gradient(135deg, var(--f1-red) 0%, #990400 100%);
+            color: #ffffff;
+            font-weight: 900;
+            font-style: italic;
+            font-size: 20px;
+            letter-spacing: 1px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            box-shadow: 0 0 22px rgba(225, 6, 0, 0.35);
+            user-select: none;
+        }
+
+        .brand-text h1 {
+            font-size: 23px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.14);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+
+        .live-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 8px #10b981;
+            animation: pulse 1.8s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.85); }
+        }
+
+        .brand-text p {
+            color: var(--text-secondary);
+            font-size: 13.5px;
+            margin-top: 4px;
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-nav {
+            text-decoration: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 13.5px;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .btn-home {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .btn-home:hover {
+            background: #222e47;
+            border-color: #475569;
+        }
+
+        .btn-history {
+            background: rgba(225, 6, 0, 0.14);
+            color: #ff6b66;
+            border: 1px solid rgba(225, 6, 0, 0.4);
+        }
+
+        .btn-history:hover {
+            background: var(--f1-red);
+            color: #ffffff;
+            box-shadow: 0 4px 16px rgba(225, 6, 0, 0.35);
+        }
+
+        /* Головна панель телеметрії */
+        .pitwall-card {
+            background: var(--bg-card);
+            border-radius: 18px;
+            padding: 28px;
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pitwall-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--f1-red) 0%, #ff6b00 50%, var(--accent-cyan) 100%);
+        }
+
+        .selectors-grid {
+            display: grid;
+            grid-template-columns: 210px 1fr;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        @media (max-width: 700px) {
+            .selectors-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .field-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        select {
+            width: 100%;
+            padding: 13px 15px;
+            border-radius: 11px;
+            border: 1px solid var(--border-subtle);
+            background-color: var(--bg-input);
+            font-size: 14.5px;
+            font-weight: 500;
+            color: var(--text-primary);
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        select:hover {
+            border-color: #3b4c6e;
+        }
+
+        select:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+        }
+
+        /* Швидкі аналітичні сценарії */
+        .scenarios-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .scenarios-label {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: var(--text-secondary);
+        }
+
+        .scenarios-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 820px) {
+            .scenarios-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .scenario-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 15px;
+            border-radius: 12px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s ease;
+        }
+
+        .scenario-card:hover:not(:disabled) {
+            transform: translateY(-2px);
+            background: #202c44;
+        }
+
+        .scenario-card:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .sc-story:hover:not(:disabled) {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 6px 18px rgba(56, 189, 248, 0.14);
+        }
+
+        .sc-stress:hover:not(:disabled) {
+            border-color: var(--accent-amber);
+            box-shadow: 0 6px 18px rgba(245, 158, 11, 0.14);
+        }
+
+        .sc-compare:hover:not(:disabled) {
+            border-color: var(--accent-emerald);
+            box-shadow: 0 6px 18px rgba(16, 185, 129, 0.14);
+        }
+
+        .sc-icon {
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        /* Поле запиту */
+        .ask-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        @media (max-width: 620px) {
+            .ask-row {
+                flex-direction: column;
+            }
+        }
+
+        .ask-input {
+            flex: 1;
+            padding: 14px 18px;
+            border-radius: 12px;
+            border: 1px solid var(--border-subtle);
+            background-color: var(--bg-input);
+            font-size: 15px;
+            color: var(--text-primary);
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .ask-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .ask-input:focus {
+            border-color: var(--f1-red);
+            box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.18);
+        }
+
+        .ask-input:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .btn-ask {
+            padding: 14px 30px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, var(--f1-red) 0%, #b30500 100%);
+            color: #ffffff;
+            font-size: 14.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-ask:hover:not(:disabled) {
+            background: linear-gradient(135deg, var(--f1-red-hover) 0%, var(--f1-red) 100%);
+            box-shadow: 0 6px 20px rgba(225, 6, 0, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-ask:disabled {
+            background: #253047;
+            color: var(--text-muted);
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .lock-hint {
+            font-size: 13px;
+            color: #fbbf24;
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .lock-hint.hidden {
+            display: none;
+        }
+
+        /* Блок висновку аналітика */
+        .telemetry-output {
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 22px 24px;
+            margin-top: 8px;
+        }
+
+        .output-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(37, 48, 71, 0.7);
+            gap: 12px;
+        }
+
+        .result-title {
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            color: var(--accent-cyan);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-copy {
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 5px 11px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-copy:hover {
+            color: #ffffff;
+            border-color: var(--accent-cyan);
+        }
+
+        .result-content {
+            font-size: 15px;
+            line-height: 1.72;
+            color: #e2e8f0;
+            white-space: pre-line;
+        }
+
+        .result-placeholder {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        /* Анімація завантаження */
+        .loader-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--accent-cyan);
+            font-weight: 600;
+            font-size: 14.5px;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2.5px solid rgba(56, 189, 248, 0.25);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="topbar">
+        <div class="brand-block">
+            <div class="f1-badge">F1 AI</div>
+            <div class="brand-text">
+                <h1>
+                    Race Telemetry &amp; Radio Analyst
+                    <span class="live-pill"><span class="live-dot"></span>Ollama + OpenF1</span>
+                </h1>
+                <p>Інтелектуальна інтерпретація радіообміну, гоночної стратегії та психологічної стійкості пілотів</p>
+            </div>
+        </div>
+        <div class="nav-actions">
+            <a href="/" class="btn-nav btn-home">← На головну</a>
+            <a href="/history" class="btn-nav btn-history">📜 Історія аналізів</a>
+        </div>
+    </div>
+
+    <div class="pitwall-card">
+        <div class="selectors-grid">
+            <div>
+                <label class="field-label" for="yearSelect">📅 Сезон (Рік)</label>
+                <select id="yearSelect">
+                    <option value="2023">2023</option>
+                    <option value="2024" selected>2024</option>
+                    <option value="2025">2025</option>
+                    <option value="2026">2026</option>
+                </select>
+            </div>
+            <div>
+                <label class="field-label" for="raceSelect">🏁 Гран-прі (Офіційний протокол OpenF1)</label>
+                <select id="raceSelect">
+                    <option value="">-- Завантаження перегонів... --</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="scenarios-header">
+            <span class="scenarios-label">⚡ Швидкі аналітичні сценарії командного містка</span>
+        </div>
+        <div class="scenarios-row">
+            <button type="button" class="scenario-card sc-story" id="btnStory" disabled>
+                <span class="sc-icon">📖</span>
+                <span>Режим «Хронологія гонки»</span>
+            </button>
+            <button type="button" class="scenario-card sc-stress" id="btnStress" disabled>
+                <span class="sc-icon">🧠</span>
+                <span>Режим «Аналіз стресу пілотів»</span>
+            </button>
+            <button type="button" class="scenario-card sc-compare" id="btnCompare" disabled>
+                <span class="sc-icon">⚖️</span>
+                <span>Режим «Порівняння результатів»</span>
+            </button>
+        </div>
+
+        <div class="ask-row">
+            <input type="text"
+                   id="questionInput"
+                   class="ask-input"
+                   placeholder="Спочатку оберіть сезон та конкретну гонку зі списку вище..."
+                   disabled>
+            <button type="button" id="askBtn" class="btn-ask" disabled>
+                <span>Запитати</span>
+                <span>→</span>
+            </button>
+        </div>
+
+        <div id="lockHint" class="lock-hint">
+            <span>⚠️</span>
+            <span>Щоб поставити запитання AI-аналітику, оберіть конкретне Гран-прі у випадаючому списку вище.</span>
+        </div>
+
+        <div class="telemetry-output">
+            <div class="output-topbar">
+                <div class="result-title">📡 Висновок AI-аналітика (Ollama LLM)</div>
+                <button type="button" id="copyBtn" class="btn-copy" style="display: none;">📋 Копіювати</button>
+            </div>
+            <div id="answerBox" class="result-content result-placeholder">
+                Оберіть сезон і гонку, після чого введіть будь-яке запитання або натисніть один зі швидких сценаріїв аналізу.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const yearSelect = document.getElementById('yearSelect');
+    const raceSelect = document.getElementById('raceSelect');
+    const questionInput = document.getElementById('questionInput');
+    const askBtn = document.getElementById('askBtn');
+    const lockHint = document.getElementById('lockHint');
+    const answerBox = document.getElementById('answerBox');
+    const copyBtn = document.getElementById('copyBtn');
+
+    const btnStory = document.getElementById('btnStory');
+    const btnStress = document.getElementById('btnStress');
+    const btnCompare = document.getElementById('btnCompare');
+    const scenarioButtons = [btnStory, btnStress, btnCompare];
+
+    let typingTimer = null;
+
+    function updateControlsState() {
+        const hasRace = raceSelect.value !== '';
+        questionInput.disabled = !hasRace;
+        askBtn.disabled = !hasRace;
+        scenarioButtons.forEach(btn => btn.disabled = !hasRace);
+
+        if (hasRace) {
+            lockHint.classList.add('hidden');
+            const selectedOption = raceSelect.options[raceSelect.selectedIndex];
+            const raceLabel = selectedOption ? selectedOption.textContent : '';
+            questionInput.placeholder = `Запитайте про гонку ${raceLabel}...`;
+        } else {
+            lockHint.classList.remove('hidden');
+            questionInput.placeholder = 'Спочатку оберіть сезон та конкретну гонку зі списку вище...';
+        }
+    }
+
+    function renderFormattedAnswer(text) {
+        if (typingTimer) {
+            clearInterval(typingTimer);
+            typingTimer = null;
+        }
+        answerBox.classList.remove('result-placeholder');
+        answerBox.textContent = '';
+        copyBtn.style.display = 'inline-block';
+
+        let index = 0;
+        const speed = text.length > 600 ? 6 : 12;
+        typingTimer = setInterval(() => {
+            answerBox.textContent += text.slice(index, index + 3);
+            index += 3;
+            if (index >= text.length) {
+                answerBox.textContent = text;
+                clearInterval(typingTimer);
+                typingTimer = null;
+            }
+        }, speed);
+    }
+
+    async function loadRacesForYear(year) {
+        raceSelect.innerHTML = '<option value="">-- Завантаження перегонів... --</option>';
+        updateControlsState();
+
+        try {
+            const response = await fetch(`/api/openf1/sessions?year=${encodeURIComponent(year)}`);
+            if (!response.ok) {
+                throw new Error('Не вдалося отримати список гонок');
+            }
+            const sessions = await response.json();
+
+            raceSelect.innerHTML = '';
+            if (!sessions || sessions.length === 0) {
+                const emptyOpt = document.createElement('option');
+                emptyOpt.value = '';
+                emptyOpt.textContent = `-- Немає доступних перегонів за ${year} рік --`;
+                raceSelect.appendChild(emptyOpt);
+                updateControlsState();
+                return;
+            }
+
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = '';
+            defaultOpt.textContent = `-- Оберіть Гран-прі (${sessions.length} гонок у сезоні ${year}) --`;
+            raceSelect.appendChild(defaultOpt);
+
+            sessions.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.session_key;
+                const country = s.country_name || s.meeting_name || 'Гран-прі';
+                const circuit = s.circuit_short_name ? ` (${s.circuit_short_name})` : '';
+                opt.textContent = `${s.year} — ${country}${circuit}`;
+                opt.dataset.circuit = s.circuit_short_name || '';
+                opt.dataset.year = s.year;
+                raceSelect.appendChild(opt);
+            });
+        } catch (err) {
+            raceSelect.innerHTML = '<option value="">-- Помилка завантаження списку гонок --</option>';
+        }
+
+        updateControlsState();
+    }
+
+    async function sendQuestion() {
+        const sessionKey = raceSelect.value;
+        if (!sessionKey) {
+            updateControlsState();
+            return;
+        }
+
+        const question = questionInput.value.trim();
+        if (!question) {
+            questionInput.focus();
+            return;
+        }
+
+        const selectedOption = raceSelect.options[raceSelect.selectedIndex];
+        const sessionName = selectedOption ? selectedOption.textContent : '';
+        const circuitShortName = selectedOption ? (selectedOption.dataset.circuit || '') : '';
+        const year = yearSelect.value;
+
+        askBtn.disabled = true;
+        questionInput.disabled = true;
+        scenarioButtons.forEach(btn => btn.disabled = true);
+        copyBtn.style.display = 'none';
+
+        if (typingTimer) {
+            clearInterval(typingTimer);
+            typingTimer = null;
+        }
+
+        answerBox.classList.remove('result-placeholder');
+        answerBox.innerHTML = `
+            <div class="loader-wrap">
+                <div class="spinner"></div>
+                <span>Синхронізую телеметрію OpenF1 та формую аналітичний висновок...</span>
+            </div>
+        `;
+
+        try {
+            const response = await fetch('/api/analyst/ask', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    sessionKey: Number(sessionKey),
+                    sessionName: sessionName,
+                    circuitShortName: circuitShortName,
+                    year: year,
+                    question: question
+                })
+            });
+
+            const data = await response.json();
+            renderFormattedAnswer(data.answer || 'Відповідь не отримано.');
+        } catch (err) {
+            answerBox.textContent = 'Помилка під час звернення до сервера: ' + err.message;
+        } finally {
+            updateControlsState();
+        }
+    }
+
+    copyBtn.addEventListener('click', () => {
+        navigator.clipboard.writeText(answerBox.textContent).then(() => {
+            const prev = copyBtn.textContent;
+            copyBtn.textContent = '✅ Скопійовано';
+            setTimeout(() => copyBtn.textContent = prev, 1800);
+        });
+    });
+
+    yearSelect.addEventListener('change', () => {
+        loadRacesForYear(yearSelect.value);
+    });
+
+    raceSelect.addEventListener('change', () => {
+        updateControlsState();
+        if (raceSelect.value) {
+            questionInput.focus();
+        }
+    });
+
+    askBtn.addEventListener('click', sendQuestion);
+
+    questionInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !askBtn.disabled) {
+            e.preventDefault();
+            sendQuestion();
+        }
+    });
+
+    btnStory.addEventListener('click', () => {
+        if (!raceSelect.value) return;
+        const raceLabel = raceSelect.options[raceSelect.selectedIndex].textContent;
+        questionInput.value = `Розкажи хронологію та найцікавіші події гонки ${raceLabel}: хто переміг, як змінювалися позиції та що відбувалося на трасі.`;
+        sendQuestion();
+    });
+
+    btnStress.addEventListener('click', () => {
+        if (!raceSelect.value) return;
+        const raceLabel = raceSelect.options[raceSelect.selectedIndex].textContent;
+        questionInput.value = `Проаналізуй причини стресу та напружених моментів пілотів у гонці ${raceLabel} з урахуванням погоди, подій на трасі та радіообміну.`;
+        sendQuestion();
+    });
+
+    btnCompare.addEventListener('click', () => {
+        if (!raceSelect.value) return;
+        const raceLabel = raceSelect.options[raceSelect.selectedIndex].textContent;
+        questionInput.value = `Порівняй виступ, стартові та фінішні позиції, а також емоційну стійкість пілотів у гонці ${raceLabel}.`;
+        sendQuestion();
+    });
+
+    loadRacesForYear(yearSelect.value);
+</script>
+</body>
+</html>

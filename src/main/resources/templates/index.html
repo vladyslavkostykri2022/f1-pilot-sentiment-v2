@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 Pilot Sentiment & AI Analyst — Головна</title>
+    <style>
+        :root {
+            --bg-main: #0b0f19;
+            --bg-card: #121826;
+            --bg-elevated: #192236;
+            --bg-input: #0e1422;
+            --border-subtle: #253047;
+            --f1-red: #e10600;
+            --f1-red-hover: #ff1e17;
+            --accent-cyan: #38bdf8;
+            --accent-emerald: #10b981;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-main);
+            background-image:
+                radial-gradient(circle at 12% 0%, rgba(225, 6, 0, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 88% 10%, rgba(56, 189, 248, 0.09) 0%, transparent 38%),
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 28px 20px 48px;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-subtle);
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .brand-block {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .f1-badge {
+            background: linear-gradient(135deg, var(--f1-red) 0%, #990400 100%);
+            color: #ffffff;
+            font-weight: 900;
+            font-style: italic;
+            font-size: 20px;
+            letter-spacing: 1px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            box-shadow: 0 0 22px rgba(225, 6, 0, 0.35);
+            user-select: none;
+        }
+
+        .brand-text h1 {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.14);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+
+        .live-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 8px #10b981;
+            animation: pulse 1.8s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.85); }
+        }
+
+        .brand-text p {
+            color: var(--text-secondary);
+            font-size: 13.5px;
+            margin-top: 4px;
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-nav {
+            text-decoration: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 13.5px;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .btn-history {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .btn-history:hover {
+            background: #222e47;
+            border-color: #475569;
+        }
+
+        .btn-dashboard {
+            background: rgba(225, 6, 0, 0.14);
+            color: #ff6b66;
+            border: 1px solid rgba(225, 6, 0, 0.4);
+        }
+
+        .btn-dashboard:hover {
+            background: var(--f1-red);
+            color: #ffffff;
+            box-shadow: 0 4px 16px rgba(225, 6, 0, 0.35);
+        }
+
+        .error-banner {
+            background: rgba(225, 6, 0, 0.14);
+            border: 1px solid rgba(225, 6, 0, 0.45);
+            color: #fca5a5;
+            padding: 14px 18px;
+            border-radius: 12px;
+            margin-bottom: 22px;
+            font-size: 14px;
+        }
+
+        .pitwall-card {
+            background: var(--bg-card);
+            border-radius: 18px;
+            padding: 28px;
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .pitwall-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--f1-red) 0%, #ff6b00 50%, var(--accent-cyan) 100%);
+        }
+
+        .pitwall-card.secondary-card::before {
+            background: linear-gradient(90deg, var(--accent-cyan) 0%, #3b82f6 100%);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .card-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-tag {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: var(--bg-elevated);
+            color: var(--accent-cyan);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .grid-row-top {
+            display: grid;
+            grid-template-columns: 180px 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .grid-row-bottom {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        @media (max-width: 680px) {
+            .grid-row-top, .grid-row-bottom {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .field-label {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        select, input[type="text"] {
+            width: 100%;
+            padding: 13px 15px;
+            border-radius: 11px;
+            border: 1px solid var(--border-subtle);
+            background-color: var(--bg-input);
+            font-size: 14.5px;
+            color: var(--text-primary);
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        select {
+            cursor: pointer;
+        }
+
+        select:hover, input[type="text"]:hover {
+            border-color: #3b4c6e;
+        }
+
+        select:focus, input[type="text"]:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+        }
+
+        .file-drop-zone {
+            border: 1.5px dashed #334155;
+            background: var(--bg-input);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 18px;
+            transition: all 0.2s ease;
+        }
+
+        .file-drop-zone:hover {
+            border-color: var(--accent-cyan);
+            background: #101726;
+        }
+
+        input[type="file"] {
+            color: var(--text-secondary);
+            font-size: 14px;
+            width: 100%;
+        }
+
+        input[type="file"]::file-selector-button {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-right: 12px;
+            transition: all 0.2s ease;
+        }
+
+        input[type="file"]::file-selector-button:hover {
+            background: #23304a;
+            border-color: var(--accent-cyan);
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 15px 24px;
+            border-radius: 12px;
+            border: none;
+            font-size: 14.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: #ffffff;
+        }
+
+        .btn-red {
+            background: linear-gradient(135deg, var(--f1-red) 0%, #b30500 100%);
+            box-shadow: 0 6px 20px rgba(225, 6, 0, 0.28);
+        }
+
+        .btn-red:hover:not(:disabled) {
+            background: linear-gradient(135deg, var(--f1-red-hover) 0%, var(--f1-red) 100%);
+            box-shadow: 0 8px 24px rgba(225, 6, 0, 0.42);
+            transform: translateY(-1px);
+        }
+
+        .btn-cyan {
+            background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
+            box-shadow: 0 6px 20px rgba(2, 132, 199, 0.28);
+        }
+
+        .btn-cyan:hover:not(:disabled) {
+            background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+            box-shadow: 0 8px 24px rgba(14, 165, 233, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-submit:disabled {
+            background: #253047;
+            color: var(--text-muted);
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .audio-preview {
+            margin-bottom: 18px;
+            display: none;
+        }
+
+        .audio-preview audio {
+            width: 100%;
+            height: 38px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="topbar">
+        <div class="brand-block">
+            <div class="f1-badge">F1 AI</div>
+            <div class="brand-text">
+                <h1>
+                    Pilot Sentiment &amp; AI Analyst
+                    <span class="live-pill"><span class="live-dot"></span>Vosk + Ollama + OpenF1</span>
+                </h1>
+                <p>Контекстний сентимент-аналіз радіообміну пілотів Формули-1 у реальних умовах перегонів</p>
+            </div>
+        </div>
+        <div class="nav-actions">
+            <a href="/history" class="btn-nav btn-history">📜 Історія аналізів</a>
+            <a href="/dashboard" class="btn-nav btn-dashboard">🤖 Дашборд та AI-Аналітик</a>
+        </div>
+    </div>
+
+    <div th:if="${error}" class="error-banner" th:text="${error}"></div>
+
+    <!-- Картка 1: OpenF1 API -->
+    <div class="pitwall-card">
+        <div class="card-header">
+            <div class="card-title">🌐 Реальні дані перегонів з OpenF1 API</div>
+            <span class="card-tag">Телеметрія + MP3 радіо</span>
+        </div>
+
+        <form id="openF1Form" action="/analyze-openf1" method="post">
+            <input type="hidden" name="sessionName" id="hiddenSessionName">
+            <input type="hidden" name="pilotAcronym" id="hiddenPilotAcronym">
+            <input type="hidden" name="radioDate" id="hiddenRadioDate">
+
+            <div class="grid-row-top">
+                <div>
+                    <label class="field-label" for="seasonSelect">📅 Сезон</label>
+                    <select id="seasonSelect">
+                        <option value="2023">2023</option>
+                        <option value="2024" selected>2024</option>
+                        <option value="2025">2025</option>
+                        <option value="2026">2026</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label" for="sessionSelect">🏁 Гран-прі (Гонка)</label>
+                    <select name="sessionKey" id="sessionSelect" required>
+                        <option value="">-- Завантаження перегонів... --</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid-row-bottom">
+                <div>
+                    <label class="field-label" for="driverSelect">🏎️ Пілот</label>
+                    <select name="driverNumber" id="driverSelect" required disabled>
+                        <option value="">Спочатку оберіть гонку</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label" for="radioSelect">🎙️ Радіоповідомлення (MP3)</label>
+                    <select name="recordingUrl" id="radioSelect" required disabled>
+                        <option value="">Спочатку оберіть пілота</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="audio-preview" id="audioPreviewBox">
+                <label class="field-label">🔊 Попереднє прослуховування запису</label>
+                <audio id="radioAudioPlayer" controls></audio>
+            </div>
+
+            <button type="submit" id="openF1SubmitBtn" class="btn-submit btn-red" disabled>
+                <span>📡 Завантажити з OpenF1 та проаналізувати з контекстом</span>
+            </button>
+        </form>
+    </div>
+
+    <!-- Картка 2: Локальний WAV-файл -->
+    <div class="pitwall-card secondary-card">
+        <div class="card-header">
+            <div class="card-title">📂 Завантаження локального аудіофайлу (.wav)</div>
+            <span class="card-tag">Офлайн-розпізнавання Vosk</span>
+        </div>
+
+        <form id="localFileForm" action="/upload" method="post" enctype="multipart/form-data">
+            <div class="file-drop-zone">
+                <label class="field-label" for="fileInput">Аудіофайл радіообміну (.WAV)</label>
+                <input type="file" id="fileInput" name="file" accept=".wav,audio/wav" required>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label class="field-label" for="pilotIdInput">Пілот ID (наприклад, VER, LEC, NOR)</label>
+                <input type="text" id="pilotIdInput" name="pilotId" value="BOT" placeholder="Введіть код пілота" required>
+            </div>
+
+            <button type="submit" id="localSubmitBtn" class="btn-submit btn-cyan">
+                <span>🚀 Аналізувати локальний файл</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    const seasonSelect = document.getElementById('seasonSelect');
+    const sessionSelect = document.getElementById('sessionSelect');
+    const driverSelect = document.getElementById('driverSelect');
+    const radioSelect = document.getElementById('radioSelect');
+    const openF1SubmitBtn = document.getElementById('openF1SubmitBtn');
+    const audioPreviewBox = document.getElementById('audioPreviewBox');
+    const radioAudioPlayer = document.getElementById('radioAudioPlayer');
+
+    const hiddenSessionName = document.getElementById('hiddenSessionName');
+    const hiddenPilotAcronym = document.getElementById('hiddenPilotAcronym');
+    const hiddenRadioDate = document.getElementById('hiddenRadioDate');
+
+    async function loadSessions(year) {
+        sessionSelect.innerHTML = '<option value="">-- Завантаження перегонів... --</option>';
+        driverSelect.innerHTML = '<option value="">Спочатку оберіть гонку</option>';
+        driverSelect.disabled = true;
+        radioSelect.innerHTML = '<option value="">Спочатку оберіть пілота</option>';
+        radioSelect.disabled = true;
+        openF1SubmitBtn.disabled = true;
+        audioPreviewBox.style.display = 'none';
+
+        try {
+            const res = await fetch(`/api/openf1/sessions?year=${encodeURIComponent(year)}`);
+            const sessions = await res.json();
+            sessionSelect.innerHTML = '<option value="">-- Оберіть Гран-прі --</option>';
+            sessions.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.session_key;
+                const country = s.country_name || s.meeting_name || 'Гран-прі';
+                const circuit = s.circuit_short_name ? ` (${s.circuit_short_name})` : '';
+                opt.textContent = `${s.year} — ${country}${circuit}`;
+                sessionSelect.appendChild(opt);
+            });
+        } catch (e) {
+            sessionSelect.innerHTML = '<option value="">-- Помилка завантаження OpenF1 --</option>';
+        }
+    }
+
+    async function loadDrivers(sessionKey) {
+        driverSelect.innerHTML = '<option value="">-- Завантаження пілотів... --</option>';
+        driverSelect.disabled = true;
+        radioSelect.innerHTML = '<option value="">Спочатку оберіть пілота</option>';
+        radioSelect.disabled = true;
+        openF1SubmitBtn.disabled = true;
+        audioPreviewBox.style.display = 'none';
+
+        if (!sessionKey) return;
+
+        try {
+            const res = await fetch(`/api/openf1/drivers?sessionKey=${encodeURIComponent(sessionKey)}`);
+            const drivers = await res.json();
+            driverSelect.innerHTML = '<option value="">-- Оберіть пілота --</option>';
+            drivers.forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d.driver_number;
+                opt.dataset.acronym = d.name_acronym || d.driver_number;
+                opt.textContent = `#${d.driver_number} ${d.full_name} (${d.team_name || 'F1'})`;
+                driverSelect.appendChild(opt);
+            });
+            driverSelect.disabled = false;
+        } catch (e) {
+            driverSelect.innerHTML = '<option value="">-- Помилка завантаження пілотів --</option>';
+        }
+    }
+
+    async function loadRadios(sessionKey, driverNumber) {
+        radioSelect.innerHTML = '<option value="">-- Завантаження радіозаписів... --</option>';
+        radioSelect.disabled = true;
+        openF1SubmitBtn.disabled = true;
+        audioPreviewBox.style.display = 'none';
+
+        if (!sessionKey || !driverNumber) return;
+
+        try {
+            const res = await fetch(`/api/openf1/radios?sessionKey=${encodeURIComponent(sessionKey)}&driverNumber=${encodeURIComponent(driverNumber)}`);
+            const radios = await res.json();
+            if (!radios || radios.length === 0) {
+                radioSelect.innerHTML = '<option value="">-- Для цього пілота немає радіозаписів --</option>';
+                return;
+            }
+            radioSelect.innerHTML = '<option value="">-- Оберіть радіоповідомлення --</option>';
+            radios.forEach((r, idx) => {
+                const opt = document.createElement('option');
+                opt.value = r.recording_url;
+                opt.dataset.date = r.date || '';
+                const timeStr = r.date ? r.date.replace('T', ' ').substring(0, 19) : `Запис #${idx + 1}`;
+                opt.textContent = `🎙️ Запис #${idx + 1} — ${timeStr}`;
+                radioSelect.appendChild(opt);
+            });
+            radioSelect.disabled = false;
+        } catch (e) {
+            radioSelect.innerHTML = '<option value="">-- Помилка завантаження радіо --</option>';
+        }
+    }
+
+    seasonSelect.addEventListener('change', () => loadSessions(seasonSelect.value));
+
+    sessionSelect.addEventListener('change', () => {
+        const opt = sessionSelect.options[sessionSelect.selectedIndex];
+        hiddenSessionName.value = opt ? opt.textContent : '';
+        loadDrivers(sessionSelect.value);
+    });
+
+    driverSelect.addEventListener('change', () => {
+        const opt = driverSelect.options[driverSelect.selectedIndex];
+        hiddenPilotAcronym.value = opt ? (opt.dataset.acronym || '') : '';
+        loadRadios(sessionSelect.value, driverSelect.value);
+    });
+
+    radioSelect.addEventListener('change', () => {
+        const opt = radioSelect.options[radioSelect.selectedIndex];
+        hiddenRadioDate.value = opt ? (opt.dataset.date || '') : '';
+        const url = radioSelect.value;
+        openF1SubmitBtn.disabled = !url;
+
+        if (url) {
+            radioAudioPlayer.src = url;
+            audioPreviewBox.style.display = 'block';
+        } else {
+            audioPreviewBox.style.display = 'none';
+        }
+    });
+
+    document.getElementById('openF1Form').addEventListener('submit', () => {
+        openF1SubmitBtn.disabled = true;
+        openF1SubmitBtn.innerHTML = '<span>⏳ Завантаження та AI-аналіз телеметрії...</span>';
+    });
+
+    document.getElementById('localFileForm').addEventListener('submit', () => {
+        const btn = document.getElementById('localSubmitBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳ Розпізнавання Vosk та аналіз Ollama...</span>';
+    });
+
+    loadSessions(seasonSelect.value);
+</script>
+</body>
+</html>
